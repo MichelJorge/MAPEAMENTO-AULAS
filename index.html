@@ -1,619 +1,399 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mapa de Sala de Aula - Supabase</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg-color: #f4f6f8;
-      --card-bg: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text-color: #1f2937;
-      --border-color: #e5e7eb;
-      --occupied-bg: #dbeafe;
-      --occupied-border: #93c5fd;
-      --occupied-text: #1e40af;
-      --empty-bg: #f9fafb;
-      --empty-border: #d1d5db;
-      --error-bg: #fee2e2;
-      --error-text: #b91c1c;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background-color: var(--bg-color); color: var(--text-color); padding: 15px; }
-    
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; gap: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-    .controls-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    
-    button { background-color: var(--primary); color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; }
-    button:hover { background-color: var(--primary-hover); }
-    button.btn-danger { background-color: #ef4444; }
-    button.btn-danger:hover { background-color: #dc2626; }
-    button.btn-secondary { background-color: #6b7280; }
-    button.btn-secondary:hover { background-color: #4b5563; }
-    
-    select { padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: white; }
-    .turno-btn { background: #e5e7eb; color: var(--text-color); }
-    .turno-btn.active { background: var(--primary); color: white; }
-    #syncStatus { font-size: 0.85rem; font-weight: 600; padding: 4px 8px; border-radius: 4px; }
-    .status-ok { background-color: #d1fae5; color: #065f46; }
-    .status-syncing { background-color: #fef3c7; color: #92400e; }
-    .status-error { background-color: var(--error-bg); color: var(--error-text); }
-    .quadro { background: #374151; color: white; text-align: center; padding: 10px; border-radius: 6px; margin-bottom: 20px; font-weight: bold; letter-spacing: 1px; }
-    .grid-container { display: grid; gap: 12px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; }
-    .desk { background: var(--empty-bg); border: 2px dashed var(--empty-border); border-radius: 8px; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center; font-size: 0.85rem; cursor: pointer; position: relative; transition: all 0.2s; }
-    .desk:hover { border-color: var(--primary); background: #eff6ff; }
-    .desk.occupied { background: var(--occupied-bg); border: 2px solid var(--occupied-border); color: var(--occupied-text); font-weight: 600; }
-    .desk .pos { position: absolute; top: 4px; left: 6px; font-size: 0.7rem; color: #9ca3af; }
-    .overlay { display: none; position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
-    .overlay.active { display: flex; }
-    .modal { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 500px; max-height: 85vh; overflow-y: auto; }
-    .student-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
-    .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: white; padding: 10px 16px; border-radius: 6px; display: none; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 2000; }
-    .toast.error { background: #ef4444; }
-    input, textarea { padding: 8px; border-radius: 4px; border: 1px solid #ccc; width: 100%; font-family: inherit; font-size: 1rem; }
-    textarea { resize: vertical; min-height: 90px; }
-    .empty-message { color: #6b7280; text-align: center; padding: 20px; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); }
-    .tab-btn { flex: 1; background: none; color: #6b7280; border-radius: 0; padding: 8px 6px; border-bottom: 3px solid transparent; font-weight: 600; }
-    .tab-btn:hover { background: #f3f4f6; }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    .hint { font-size: 0.8rem; color: #6b7280; margin-top: 6px; }
-    .bulk-preview { max-height: 140px; overflow-y: auto; margin-top: 10px; background: #f9fafb; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 0.85rem; }
-    .bulk-preview .dup { color: #b45309; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa de Sala de Aula</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:#f4f6f8;color:#1f2937;padding:15px}
+header,.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+header{background:#fff;padding:14px;border-radius:10px;box-shadow:0 1px 3px #0001}
+.grupo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input,textarea{font-size:.9rem;border-radius:6px;padding:8px 12px;border:1px solid #d1d5db;background:#fff;color:#1f2937}
+button{cursor:pointer;transition:.15s}
+button:hover{filter:brightness(.95)}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.primario,.ativo{background:#2563eb;border-color:#2563eb;color:#fff}
+.contorno{color:#2563eb;border-color:#2563eb}
+.perigo{background:#dc2626;border-color:#dc2626;color:#fff}
+.ativo[data-turno="Tarde"]{background:#b45309;border-color:#b45309}
+#syncStatus{font-size:.8rem}
+#syncStatus::before{content:"● "}
+.status-ok{color:#047857}.status-syncing{color:#92400e}.status-error{color:#b91c1c;background:#fee2e2;padding:4px 8px;border-radius:4px}
+#painel{font-size:.9rem;color:#4b5563}
+.sala{overflow-x:auto;padding:4px 4px 12px}
+.quadro{background:#14532d;color:#fff;border:6px solid #b08968;border-radius:6px;text-align:center;padding:10px;margin-bottom:8px}
+.frente{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:12px}
+.frente span{border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:6px 12px}
+#gridContainer{display:grid;gap:10px}
+.eixo{text-align:center;font-size:.75rem;color:#6b7280;align-self:center}
+.desk{min-height:104px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border:1px solid #bfdbfe;box-shadow:0 1px 4px #0001;font-size:.8rem}
+.desk b{font-size:.8rem}.desk small{font-size:.7rem;color:#4b5563}
+.avatar{width:32px;height:32px;border-radius:50%;background:#dbeafe;color:#1e40af;display:grid;place-items:center;font-weight:700}
+.desk.vaga{border:2px dashed #d1d5db;background:#f9fafb;justify-content:center;box-shadow:none}
+.presente{border-bottom:4px solid #16a34a}.falta{border-bottom:4px solid #dc2626;background:#fef2f2}.justificada{border-bottom:4px solid #ca8a04;background:#fefce8}
+.alvo{outline:3px dashed #2563eb}.achado{outline:4px solid #f59e0b}
+.lista #gridContainer{display:flex;flex-direction:column}
+.lista .eixo,.lista .vaga{display:none}
+.lista .desk{flex-direction:row;min-height:0;gap:10px}
+.legenda{font-size:.8rem;display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
+dialog{margin:auto;border:0;border-radius:10px;padding:18px;width:92%;max-width:460px;max-height:88vh}
+dialog::backdrop{background:#0007}
+dialog h3{margin-bottom:12px}
+dialog input,dialog textarea,dialog select{width:100%;margin-bottom:8px}
+#dlgFicha{margin:0 0 0 auto;height:100%;max-height:100%;border-radius:0}
+.item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #e5e7eb}
+#assignList button{display:block;width:100%;margin-bottom:6px;text-align:left}
+#toast,#barraDesfazer{position:fixed;right:16px;bottom:16px;background:#1f2937;color:#fff;padding:10px 14px;border-radius:6px;z-index:9}
+#barraDesfazer{bottom:70px}
+[hidden]{display:none!important}
+@media(max-width:600px){header button{padding:7px 9px}.desk{min-height:96px;padding:4px}}
+@media print{header,.barra,.legenda,#toast,#barraDesfazer{display:none!important}body{background:#fff}.sala{overflow:visible}*{print-color-adjust:exact}}
+</style>
 </head>
 <body>
-  <header>
-    <div class="controls-group">
-      <span><strong>Turno:</strong></span>
-      <button class="turno-btn active" data-turno="Manhã">Manhã</button>
-      <button class="turno-btn" data-turno="Tarde">Tarde</button>
-      <span style="margin-left: 15px;"><strong>Sala:</strong></span>
-      <select id="selectSala"></select>
-    </div>
-    <div class="controls-group">
-      <span id="syncStatus" class="status-syncing">Iniciando...</span>
-      <button id="btnAlunos">Lista de Alunos</button>
-      <button id="btnConfig" class="btn-secondary">Ajustar Grade</button>
-      <button id="btnLimpar" class="btn-danger">Esvaziar Sala</button>
-    </div>
-  </header>
-  <div class="quadro">LOUSA / QUADRO</div>
-  <div id="gridContainer" class="grid-container"></div>
-
-  <div id="overlayAssign" class="overlay">
-    <div class="modal">
-      <h3 id="assignTitle">Ocupar Carteira</h3>
-      <br>
-      <div id="assignList"></div>
-      <br>
-      <button class="btn-secondary" data-close="overlayAssign">Cancelar</button>
-      <button id="btnUnassign" class="btn-danger" style="display:none;">Desocupar</button>
-    </div>
+<header>
+  <div class="grupo">
+    <button class="turno-btn" data-turno="Manhã">☀️ Manhã</button>
+    <button class="turno-btn" data-turno="Tarde">🌇 Tarde</button>
+    <select id="selectSala" aria-label="Sala"></select>
   </div>
-
-  <div id="overlayStudents" class="overlay">
-    <div class="modal">
-      <h3>Gerenciar Alunos da Turma</h3>
-      <br>
-
-      <div class="tabs">
-        <button type="button" class="tab-btn active" data-tab="tabUm">Adicionar 1 aluno</button>
-        <button type="button" class="tab-btn" data-tab="tabLista">Colar lista</button>
-      </div>
-
-      <div id="tabUm" class="tab-panel active">
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="newStudentInput" placeholder="Nome do Aluno...">
-          <button id="btnAddStudent">Adicionar</button>
-        </div>
-      </div>
-
-      <div id="tabLista" class="tab-panel">
-        <textarea id="bulkStudentInput" placeholder="Cole aqui os nomes, um por linha (ou separados por vírgula/ponto e vírgula):
-
-Ana Souza
-Bruno Lima
-Carla Mendes"></textarea>
-        <div class="hint">Cada linha (ou nome separado por vírgula/;) vira um aluno. Nomes repetidos são ignorados automaticamente.</div>
-        <div id="bulkPreview" class="bulk-preview" style="display:none;"></div>
-        <br>
-        <button id="btnBulkAdd">Adicionar todos</button>
-      </div>
-
-      <br>
-      <div id="studentsList"></div>
-      <br>
-      <button class="btn-secondary" data-close="overlayStudents">Fechar</button>
-    </div>
+  <div class="grupo">
+    <span id="syncStatus" role="status">Iniciando...</span>
+    <button id="btnAlunos" class="primario">👥 Lista de Alunos</button>
+    <button id="btnConfig" class="contorno">⚙️ Ajustar Grade</button>
+    <button id="btnLimpar" class="perigo">🗑️ Esvaziar Sala</button>
   </div>
-
-  <div id="overlayConfig" class="overlay">
-    <div class="modal">
-      <h3>Configurar Grade de Carteiras</h3>
-      <br>
-      <label>Fileiras (Linhas):</label>
-      <input type="number" id="rowsInput" min="1" max="10">
-      <label>Colunas:</label>
-      <input type="number" id="colsInput" min="1" max="10">
-      <p id="configTotal" style="font-weight: bold; margin-top: 8px;"></p>
-      <br>
-      <button id="btnSaveConfig">Salvar Configuração</button>
-      <button class="btn-secondary" data-close="overlayConfig">Cancelar</button>
-    </div>
+</header>
+<div class="barra">
+  <div id="painel"></div>
+  <div class="grupo">
+    <input id="busca" type="search" placeholder="Nome do aluno" aria-label="Buscar aluno (Ctrl+K)">
+    <button id="btnChamada" aria-pressed="false">✅ Chamada</button>
+    <button id="btnVista">📋 Lista / grade</button>
+    <button id="btnCSV">⬇️ CSV</button>
+    <button id="btnPrint">🖨️ PDF</button>
   </div>
+</div>
+<main id="sala" class="sala">
+  <div class="quadro">LOUSA (frente da sala)</div>
+  <div class="frente"><span>🚪 Porta</span><span>🧑‍🏫 Mesa do(a) professor(a)</span></div>
+  <div id="gridContainer"></div>
+</main>
+<div class="legenda"><span>🟢 ✓ Presente</span><span>🔴 ✕ Falta</span><span>🟡 ! Justificada</span><span>♿ Precisa de apoio</span><span>▢ Vaga</span></div>
 
-  <div id="toast" class="toast">Ação concluída com sucesso!</div>
+<dialog id="overlayAssign"><h3 id="assignTitle"></h3><div id="assignList"></div><button data-close>Cancelar</button></dialog>
+<dialog id="overlayStudents">
+  <h3>Alunos da turma</h3>
+  <textarea id="bulkStudentInput" rows="4" aria-label="Nomes dos alunos" placeholder="Um nome por linha, ou separados por vírgula"></textarea>
+  <button id="btnBulkAdd" class="primario">Adicionar alunos</button> <button data-close>Fechar</button>
+  <div id="studentsList"></div>
+</dialog>
+<dialog id="overlayConfig">
+  <h3>Grade de carteiras</h3>
+  <label>Fileiras<input type="number" id="rowsInput" min="1" max="10"></label>
+  <label>Colunas<input type="number" id="colsInput" min="1" max="10"></label>
+  <button id="btnSaveConfig" class="primario">Salvar grade</button> <button data-close>Cancelar</button>
+</dialog>
+<dialog id="dlgFicha">
+  <h3 id="fichaNome"></h3>
+  <p><small>A ficha e a chamada ficam salvas só neste aparelho.</small></p>
+  <label>Presença hoje<select id="fPresenca"><option value="">Não marcada</option><option value="presente">Presente</option><option value="falta">Falta</option><option value="justificada">Falta justificada</option></select></label>
+  <p id="fFaltas"></p>
+  <label><input type="checkbox" id="fApoio" style="width:auto"> Precisa de apoio</label>
+  <label>Notas recentes<textarea id="fNotas"></textarea></label>
+  <label>Observações<textarea id="fObs"></textarea></label>
+  <label>Contato dos responsáveis<input id="fContato"></label>
+  <div class="grupo"><button id="fSalvar" class="primario">Salvar ficha</button><button id="fMover">Mover</button><button id="btnUnassign" class="perigo">Desocupar</button><button data-close>Fechar</button></div>
+</dialog>
+<dialog id="dlgLimpar"><form method="dialog"><h3>Esvaziar esta sala?</h3><p>A lista de alunos será mantida.</p><br><button autofocus>Cancelar</button> <button value="sim" class="perigo">Esvaziar sala</button></form></dialog>
+<div id="barraDesfazer" role="status" hidden><span></span> <button id="btnDesfazer">Desfazer</button></div>
+<div id="toast" role="status" hidden></div>
 
-  <script>
-    const SUPABASE_URL = "https://hlmpfretquznqhmecuhk.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_Eql1y6_GrNkBeBN7tISuig_5H_t_BBY";
+<script>
+const SUPABASE_URL = "https://hlmpfretquznqhmecuhk.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Eql1y6_GrNkBeBN7tISuig_5H_t_BBY";
+const ROW_ID = "mapa_global";
+const $ = id => document.getElementById(id);
+const K = { dados: "mapa_salas_backup", pendente: "mapa_salas_pendente", base: "mapa_salas_base", tela: "mapa_salas_tela", fichas: "mapa_salas_fichas" };
+let supabaseClient = null, useFallbackMode = false;
+try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+catch (e) { useFallbackMode = true; }
 
-    // Não use o nome "supabase" para o cliente local: a página/host pode
-    // já possuir uma declaração global com esse identificador.
-    let supabaseClient = null;
-    let useFallbackMode = false;
+function createInitialState() {
+  const s = { current: { turno: "Manhã", sala: 1 }, turnos: { "Manhã": {}, "Tarde": {} } };
+  for (const t in s.turnos) for (let i = 1; i <= 10; i++) s.turnos[t][i] = { rows: 5, cols: 6, roster: [], desks: {} };
+  return s;
+}
+let state = createInitialState(), selectedDeskKey = null, movendo = null, chamada = false;
+let carregado = false, inscrito = false, falha = null, versao = 0, fila = Promise.resolve();
+const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) || padrao; } catch (e) { return padrao; } };
+const gravar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let fichas = ler(K.fichas, {});
 
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const currentSala = () => {
+  const s = state.turnos[state.current.turno][state.current.sala];
+  s.roster = s.roster || []; s.desks = s.desks || {};
+  return s;
+};
+const hoje = () => new Date().toLocaleDateString("sv-SE");
+const ficha = nome => fichas[`${state.current.turno}|${state.current.sala}|${nome}`] ||= { presenca: {} };
+const rotulo = k => { const [r, c] = k.split("-").map(Number); return "ABCDEFGHIJ"[c] + (r + 1); };
+
+let tempoToast, tempoDesfazer, copia = null;
+function showToast(msg) {
+  $("toast").textContent = msg; $("toast").hidden = false;
+  clearTimeout(tempoToast); tempoToast = setTimeout(() => $("toast").hidden = true, 3000);
+}
+function updateStatus(enviando) {
+  const [t, c] = enviando ? ["Sincronizando...", "syncing"] : falha ? [falha, "error"]
+    : useFallbackMode ? ["Modo offline", "error"] : localStorage.getItem(K.pendente) ? ["Alterações não enviadas", "syncing"] : ["Sincronizado", "ok"];
+  $("syncStatus").textContent = t; $("syncStatus").className = "status-" + c;
+}
+function aplicarTela() {
+  const t = ler(K.tela);
+  if (t && state.turnos[t.turno]?.[t.sala]) state.current = t;
+}
+
+function saveState() {
+  gravar(K.dados, state); localStorage.setItem(K.pendente, "1");
+  const v = ++versao;
+  if (useFallbackMode || !carregado) { updateStatus(); return Promise.resolve(); }
+  return fila = fila.then(async () => {
+    updateStatus(true);
     try {
-      if (window.supabase && window.supabase.createClient) {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        console.log("✅ Supabase inicializado com sucesso!");
-      } else {
-        throw new Error("SDK do Supabase não carregado");
-      }
+      const { data, error } = await supabaseClient.from("mapa_salas")
+        .upsert({ id: ROW_ID, data: state, updated_at: new Date().toISOString() }, { onConflict: "id" })
+        .select("updated_at").single();
+      if (error) throw error;
+      localStorage.setItem(K.base, data.updated_at);
+      if (v === versao) localStorage.removeItem(K.pendente);
+      falha = null; showToast("Grade salva");
     } catch (e) {
-      console.error("❌ Erro ao inicializar Supabase:", e);
-      useFallbackMode = true;
+      console.error(e); falha = "Falha ao salvar"; showToast("Não foi possível salvar na nuvem.");
     }
-
-    const ROW_ID = "mapa_global";
-
-    function createInitialState() {
-      const state = { 
-        current: { turno: "Manhã", sala: 1 }, 
-        turnos: { "Manhã": {}, "Tarde": {} } 
-      };
-      ["Manhã", "Tarde"].forEach(tipoTurno => {
-        for (let numeroSala = 1; numeroSala <= 10; numeroSala++) {
-          state.turnos[tipoTurno][numeroSala] = { rows: 5, cols: 6, roster: [], desks: {} };
-        }
-      });
-      return state;
+    updateStatus();
+  });
+}
+function receber(dados, data) {
+  state = dados; aplicarTela();
+  gravar(K.dados, state); localStorage.setItem(K.base, data); localStorage.removeItem(K.pendente);
+}
+async function loadState() {
+  carregado = false; falha = null;
+  state = ler(K.dados, state); aplicarTela(); renderAll();
+  if (useFallbackMode) return updateStatus();
+  updateStatus(true);
+  try {
+    const { data, error } = await supabaseClient.from("mapa_salas").select("data, updated_at").eq("id", ROW_ID).single();
+    if (error && error.code !== "PGRST116") throw error;
+    carregado = true;
+    const pendente = localStorage.getItem(K.pendente);
+    const mudou = data && Date.parse(data.updated_at) !== Date.parse(localStorage.getItem(K.base));
+    if (!data?.data || (pendente && (!mudou || confirm("Há alterações não enviadas neste aparelho.\nOK: enviar as deste aparelho\nCancelar: usar as da nuvem")))) await saveState();
+    else {
+      if (pendente) gravar("mapa_salas_descartado", state);
+      receber(data.data, data.updated_at);
     }
-    let state = createInitialState();
-    let selectedDeskKey = null;
+  } catch (e) { console.error(e); falha = "Falha ao carregar"; }
+  updateStatus(); renderAll();
+}
+function inscreverMudancas() {
+  if (inscrito || useFallbackMode) return;
+  inscrito = true;
+  supabaseClient.channel("mapa_mudancas").on("postgres_changes",
+    { event: "UPDATE", schema: "public", table: "mapa_salas", filter: `id=eq.${ROW_ID}` },
+    p => { if (p.new?.data && !localStorage.getItem(K.pendente)) { receber(p.new.data, p.new.updated_at); renderAll(); } }).subscribe();
+}
 
-    function updateStatus(sincronizando, mensagem = null) {
-      const el = document.getElementById("syncStatus");
-      if (mensagem) {
-        el.textContent = mensagem;
-        el.className = mensagem.includes("Falha") || mensagem.includes("Erro") ? "status-error" : "status-syncing";
-      } else if (sincronizando) {
-        el.textContent = "Sincronizando...";
-        el.className = "status-syncing";
-      } else {
-        el.textContent = useFallbackMode ? "⚠️ Modo Offline" : "✅ Sincronizado";
-        el.className = useFallbackMode ? "status-syncing" : "status-ok";
-      }
+function renderSelectSala() {
+  $("selectSala").innerHTML = Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Sala ${i + 1}</option>`).join("");
+  $("selectSala").value = state.current.sala;
+}
+function renderGrid() {
+  const sala = currentSala(), g = $("gridContainer"), meio = Math.ceil(sala.cols / 2);
+  const corredor = sala.cols > 1;
+  g.style.gridTemplateColumns = Array.from({ length: sala.cols }, (_, c) => (corredor && c === meio ? "24px " : "") + "minmax(92px,1fr)").join(" ");
+  g.style.gridTemplateColumns = "24px " + g.style.gridTemplateColumns;
+  g.innerHTML = "";
+  const eixo = t => g.insertAdjacentHTML("beforeend", `<div class="eixo">${t}</div>`);
+  for (let r = -1; r < sala.rows; r++) {
+    eixo(r < 0 ? "" : r + 1);
+    for (let c = 0; c < sala.cols; c++) {
+      if (corredor && c === meio) eixo("");
+      if (r < 0) { eixo("ABCDEFGHIJ"[c]); continue; }
+      const key = `${r}-${c}`, nome = sala.desks[key], d = document.createElement("button");
+      d.className = "desk" + (nome ? "" : " vaga") + (movendo ? " alvo" : "");
+      d.dataset.key = key; d.dataset.nome = nome || "";
+      if (nome) {
+        const f = ficha(nome), p = f.presenca[hoje()], [primeiro, ...resto] = nome.split(" ");
+        const marca = { presente: "✓ Presente", falta: "✕ Falta", justificada: "! Justificada" }[p] || "";
+        if (p) d.classList.add(p);
+        d.draggable = true;
+        d.innerHTML = `<strong>${rotulo(key)}${f.apoio ? " ♿" : ""}</strong><span class="avatar">${esc((primeiro[0] + (resto.at(-1)?.[0] || "")).toUpperCase())}</span><b>${esc(primeiro)}</b><small>${esc(resto.join(" "))}</small><small>${marca}</small>`;
+      } else d.innerHTML = `<strong>${rotulo(key)}</strong><small>Vaga</small>`;
+      d.onclick = () => clicar(key);
+      d.ondragstart = e => e.dataTransfer.setData("text/plain", key);
+      d.ondragover = e => e.preventDefault();
+      d.ondrop = e => { e.preventDefault(); mover(e.dataTransfer.getData("text/plain"), key); };
+      g.appendChild(d);
     }
+  }
+  const n = Object.keys(sala.desks).length;
+  $("painel").innerHTML = `<b>Sala ${state.current.sala}, ${state.current.turno}</b> | ${n} ocupadas | ${sala.rows * sala.cols - n} vagas | ${sala.roster.length} alunos | ${new Date().toLocaleDateString("pt-BR")}`;
+}
+function renderAll() {
+  document.querySelectorAll(".turno-btn").forEach(b => {
+    const ativo = b.dataset.turno === state.current.turno;
+    b.classList.toggle("ativo", ativo); b.setAttribute("aria-pressed", ativo);
+  });
+  renderSelectSala(); renderGrid();
+}
+const openOverlay = id => $(id).showModal();
+const closeOverlay = id => $(id).close();
 
-    function showToast(mensagem, isErro = false) {
-      const toast = document.getElementById("toast");
-      toast.textContent = mensagem;
-      toast.className = isErro ? "toast error" : "toast";
-      toast.style.display = "block";
-      setTimeout(() => { toast.style.display = "none"; }, 3000);
-    }
+function guardar(msg) {
+  copia = { ...state.current, desks: { ...currentSala().desks } };
+  $("barraDesfazer").firstElementChild.textContent = msg; $("barraDesfazer").hidden = false;
+  clearTimeout(tempoDesfazer); tempoDesfazer = setTimeout(() => $("barraDesfazer").hidden = true, 8000);
+}
+function mover(de, para) {
+  const d = currentSala().desks, nome = d[de];
+  movendo = null;
+  if (!nome || de === para) return renderGrid();
+  guardar("Carteira movida");
+  if (d[para]) d[de] = d[para]; else delete d[de];
+  d[para] = nome;
+  saveState(); renderGrid();
+}
+function clicar(key) {
+  if (movendo) return mover(movendo, key);
+  const nome = currentSala().desks[key];
+  if (!nome) return openAssignModal(key);
+  selectedDeskKey = key;
+  const f = ficha(nome);
+  if (chamada) {
+    const ciclo = ["", "presente", "falta", "justificada"];
+    f.presenca[hoje()] = ciclo[(ciclo.indexOf(f.presenca[hoje()] || "") + 1) % 4];
+    gravar(K.fichas, fichas); return renderGrid();
+  }
+  $("fichaNome").textContent = `${rotulo(key)}: ${nome}`;
+  $("fPresenca").value = f.presenca[hoje()] || "";
+  $("fFaltas").textContent = "Faltas registradas: " + Object.values(f.presenca).filter(p => p === "falta").length;
+  $("fApoio").checked = !!f.apoio;
+  for (const [id, campo] of [["fNotas", "notas"], ["fObs", "obs"], ["fContato", "contato"]]) $(id).value = f[campo] || "";
+  openOverlay("dlgFicha");
+}
+function openAssignModal(key) {
+  const sala = currentSala(), usados = Object.values(sala.desks);
+  const livres = sala.roster.filter(n => !usados.includes(n));
+  $("assignTitle").textContent = "Carteira " + rotulo(key);
+  $("assignList").innerHTML = livres.length ? "" : "<p>Nenhum aluno disponível. Adicione alunos na lista.</p><br>";
+  livres.forEach(nome => {
+    const b = document.createElement("button");
+    b.textContent = nome;
+    b.onclick = () => { currentSala().desks[key] = nome; saveState(); renderGrid(); closeOverlay("overlayAssign"); };
+    $("assignList").appendChild(b);
+  });
+  openOverlay("overlayAssign");
+}
+function renderStudentsList() {
+  $("studentsList").innerHTML = "";
+  currentSala().roster.forEach(nome => {
+    const item = document.createElement("div");
+    item.className = "item";
+    item.innerHTML = `<span>${esc(nome)}</span><button class="perigo">Remover</button>`;
+    item.lastChild.onclick = () => {
+      if (!confirm(`Remover ${nome} da lista?`)) return;
+      const s = currentSala();
+      s.roster = s.roster.filter(n => n !== nome);
+      for (const k in s.desks) if (s.desks[k] === nome) delete s.desks[k];
+      saveState(); renderStudentsList(); renderGrid();
+    };
+    $("studentsList").appendChild(item);
+  });
+}
+function parseBulkNames(texto) {
+  return texto.split(/[\n,;]+/).map(n => n.trim().replace(/\s+/g, " ")).filter(Boolean);
+}
 
-    function currentSala() {
-      return state.turnos[state.current.turno][state.current.sala];
-    }
+$("btnBulkAdd").onclick = () => {
+  const s = currentSala(), vistos = new Set(s.roster.map(n => n.toLowerCase()));
+  let total = 0;
+  for (const nome of parseBulkNames($("bulkStudentInput").value)) {
+    if (vistos.has(nome.toLowerCase())) continue;
+    vistos.add(nome.toLowerCase()); s.roster.push(nome); total++;
+  }
+  $("bulkStudentInput").value = "";
+  if (total) { saveState(); renderStudentsList(); renderGrid(); }
+  showToast(`${total} aluno(s) adicionado(s)`);
+};
+$("btnSaveConfig").onclick = () => {
+  const s = currentSala(), limite = v => Math.max(1, Math.min(10, parseInt(v, 10) || 1));
+  const rows = limite($("rowsInput").value), cols = limite($("colsInput").value);
+  const fora = Object.keys(s.desks).filter(k => { const [r, c] = k.split("-"); return +r >= rows || +c >= cols; });
+  if (fora.length && !confirm(`${fora.length} aluno(s) ficarão sem carteira. Continuar?`)) return;
+  fora.forEach(k => delete s.desks[k]);
+  s.rows = rows; s.cols = cols;
+  saveState(); renderGrid(); closeOverlay("overlayConfig");
+};
+$("fSalvar").onclick = () => {
+  const f = ficha(currentSala().desks[selectedDeskKey]);
+  f.presenca[hoje()] = $("fPresenca").value;
+  Object.assign(f, { apoio: $("fApoio").checked, notas: $("fNotas").value, obs: $("fObs").value, contato: $("fContato").value });
+  gravar(K.fichas, fichas); closeOverlay("dlgFicha"); renderGrid(); showToast("Ficha salva");
+};
+$("fMover").onclick = () => { movendo = selectedDeskKey; closeOverlay("dlgFicha"); renderGrid(); showToast("Escolha a carteira de destino"); };
+$("btnUnassign").onclick = () => {
+  guardar("Carteira desocupada");
+  delete currentSala().desks[selectedDeskKey];
+  saveState(); renderGrid(); closeOverlay("dlgFicha");
+};
+$("btnLimpar").onclick = () => { $("dlgLimpar").returnValue = ""; openOverlay("dlgLimpar"); };
+$("dlgLimpar").onclose = () => {
+  if ($("dlgLimpar").returnValue !== "sim") return;
+  guardar("Sala esvaziada"); currentSala().desks = {}; saveState(); renderGrid();
+};
+$("btnDesfazer").onclick = () => {
+  if (!copia) return;
+  state.turnos[copia.turno][copia.sala].desks = copia.desks;
+  copia = null; $("barraDesfazer").hidden = true; saveState(); renderGrid();
+};
+function trocar(campo, valor) {
+  state.current[campo] = valor; gravar(K.tela, state.current);
+  movendo = copia = null; $("barraDesfazer").hidden = true; renderAll();
+}
+$("selectSala").onchange = e => trocar("sala", Number(e.target.value));
+document.querySelectorAll(".turno-btn").forEach(b => b.onclick = () => trocar("turno", b.dataset.turno));
+$("btnAlunos").onclick = () => { renderStudentsList(); openOverlay("overlayStudents"); };
+$("btnConfig").onclick = () => { $("rowsInput").value = currentSala().rows; $("colsInput").value = currentSala().cols; openOverlay("overlayConfig"); };
+$("btnChamada").onclick = e => { chamada = !chamada; e.target.classList.toggle("ativo", chamada); e.target.setAttribute("aria-pressed", chamada); showToast(chamada ? "Toque no aluno para marcar a presença" : "Chamada encerrada"); };
+$("btnVista").onclick = () => $("sala").classList.toggle("lista");
+$("btnPrint").onclick = () => print();
+$("btnCSV").onclick = () => {
+  const celula = v => `"${(/^[=+\-@]/.test(v) ? "'" : "") + String(v).replace(/"/g, '""')}"`;
+  const linhas = Object.entries(currentSala().desks).map(([k, n]) => [rotulo(k), n].map(celula).join(";"));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeffCarteira;Aluno\n" + linhas.join("\n")], { type: "text/csv" }));
+  a.download = `sala-${state.current.sala}-${state.current.turno}.csv`;
+  a.click();
+};
+$("busca").oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".desk").forEach(d => d.classList.toggle("achado", !!q && d.dataset.nome.toLowerCase().includes(q)));
+};
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("busca").focus(); }
+  if (e.key === "Escape" && movendo) { movendo = null; renderGrid(); }
+});
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+addEventListener("online", () => loadState().then(inscreverMudancas));
+addEventListener("offline", () => { falha = "Sem conexão"; updateStatus(); });
 
-    async function saveState() {
-      // Sempre mantém uma cópia local, mesmo quando o Supabase estiver indisponível.
-      localStorage.setItem("mapa_salas_backup", JSON.stringify(state));
-      if (useFallbackMode || !supabaseClient) return false;
-
-      updateStatus(true);
-      try {
-        const { error } = await supabaseClient
-          .from("mapa_salas")
-          .upsert(
-            {
-              id: ROW_ID,
-              data: state,
-              updated_at: new Date().toISOString()
-            },
-            { onConflict: "id" }
-          );
-
-        if (error) {
-          console.error("Erro retornado pelo Supabase ao salvar:", error);
-
-          if (error.code === "42P01") {
-            ativarModoLocal("A tabela mapa_salas não existe no Supabase.");
-          } else if (error.code === "42501" || error.status === 401 || error.status === 403) {
-            showToast("❌ Supabase bloqueou a gravação. Verifique as políticas RLS.", true);
-            updateStatus(false, "Falha de permissão");
-          } else {
-            showToast(`❌ Não foi possível salvar: ${error.message}`, true);
-            updateStatus(false, "Falha ao salvar");
-          }
-          return false;
-        }
-
-        showToast("✅ Salvo no Supabase");
-        return true;
-      } catch (err) {
-        console.error("Falha de rede ao salvar no Supabase:", err);
-        showToast("❌ Falha de conexão com o Supabase.", true);
-        updateStatus(false, "Falha de conexão");
-        return false;
-      } finally {
-        if (!useFallbackMode) updateStatus(false);
-      }
-    }
-
-    function ativarModoLocal(mensagem = "Usando modo local. Verifique a configuração do Supabase.") {
-      if (!useFallbackMode) {
-        useFallbackMode = true;
-        showToast(`⚠️ ${mensagem}`, true);
-      }
-    }
-
-    async function loadState() {
-      const backupLocal = localStorage.getItem("mapa_salas_backup");
-      if (backupLocal) {
-        try { state = JSON.parse(backupLocal); } 
-        catch (e) { state = createInitialState(); }
-      }
-      if (!supabaseClient) {
-        ativarModoLocal();
-        renderAll();
-        return;
-      }
-      updateStatus(true, "Carregando...");
-      try {
-        const { data, error } = await supabaseClient.from("mapa_salas").select("data").eq("id", ROW_ID).single();
-        if (error) {
-          console.error("Erro retornado pelo Supabase ao carregar:", error);
-
-          if (error.code === "PGRST116") {
-            // A tabela existe, mas ainda não há registro. Cria o registro inicial.
-            await saveState();
-          } else if (error.code === "42P01") {
-            ativarModoLocal("A tabela mapa_salas não existe no Supabase.");
-          } else if (error.code === "42501" || error.status === 401 || error.status === 403) {
-            ativarModoLocal("Leitura bloqueada pelas políticas RLS do Supabase.");
-          } else {
-            showToast(`❌ Não foi possível carregar: ${error.message}`, true);
-            updateStatus(false, "Falha ao carregar");
-          }
-        } else if (data?.data) {
-          state = data.data;
-          localStorage.setItem("mapa_salas_backup", JSON.stringify(state));
-        }
-      } catch (err) {
-        console.error("Falha ao carregar do Supabase:", err);
-        ativarModoLocal("Falha de conexão com o Supabase. Usando os dados locais.");
-      } finally {
-        updateStatus(false);
-        renderAll();
-      }
-    }
-
-    function inscreverMudancas() {
-      if (useFallbackMode || !supabaseClient) return;
-      try {
-        supabaseClient.channel('mapa_mudancas')
-          .on('postgres_changes', { 
-            event: 'UPDATE', schema: 'public', table: 'mapa_salas', filter: `id=eq.${ROW_ID}` 
-          }, payload => {
-            if (payload.new?.data) {
-              state = payload.new.data;
-              localStorage.setItem("mapa_salas_backup", JSON.stringify(state));
-              renderAll();
-              showToast("🔄 Atualizado da nuvem");
-            }
-          })
-          .subscribe();
-      } catch (e) {}
-    }
-
-    function renderSelectSala() {
-      const sel = document.getElementById("selectSala");
-      sel.innerHTML = "";
-      for (let i = 1; i <= 10; i++) {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = `Sala ${i}`;
-        if (i === state.current.sala) opt.selected = true;
-        sel.appendChild(opt);
-      }
-    }
-
-    function renderGrid() {
-      const container = document.getElementById("gridContainer");
-      const sala = currentSala();
-      if (!sala) {
-        container.innerHTML = "<p class='empty-message'>Erro ao carregar sala</p>";
-        return;
-      }
-      container.style.gridTemplateColumns = `repeat(${sala.cols}, minmax(100px, 1fr))`;
-      container.innerHTML = "";
-      for (let r = 0; r < sala.rows; r++) {
-        for (let c = 0; c < sala.cols; c++) {
-          const key = `${r}-${c}`;
-          const studentName = sala.desks?.[key];
-          const desk = document.createElement("div");
-          desk.className = `desk${studentName ? " occupied" : ""}`;
-          desk.innerHTML = `<span class="pos">${r + 1}×${c + 1}</span><span>${studentName || "Livre"}</span>`;
-          desk.addEventListener("click", () => openAssignModal(key));
-          container.appendChild(desk);
-        }
-      }
-    }
-
-    function renderAll() {
-      document.querySelectorAll(".turno-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.turno === state.current.turno);
-      });
-      renderSelectSala();
-      renderGrid();
-    }
-
-    function openOverlay(id) { document.getElementById(id).classList.add("active"); }
-    function closeOverlay(id) { document.getElementById(id).classList.remove("active"); }
-
-    function openAssignModal(key) {
-      selectedDeskKey = key;
-      const sala = currentSala();
-      const currentStudent = sala.desks?.[key];
-      document.getElementById("assignTitle").textContent = 
-        `Carteira ${key.replace("-", "×")}${currentStudent ? ` — ${currentStudent}` : ""}`;
-      const list = document.getElementById("assignList");
-      list.innerHTML = "";
-      const assignedStudents = Object.values(sala.desks || {});
-      const available = (sala.roster || []).filter(st => 
-        st === currentStudent || !assignedStudents.includes(st)
-      );
-      if (available.length === 0) {
-        list.innerHTML = "<p class='empty-message'>Nenhum aluno disponível.</p>";
-      } else {
-        available.forEach(st => {
-          const btn = document.createElement("button");
-          btn.textContent = st;
-          btn.style.cssText = "display:block; width:100%; margin-bottom:6px; text-align:left; background:#f3f4f6; color:#1f2937;";
-          btn.addEventListener("click", () => {
-            sala.desks = sala.desks || {};
-            sala.desks[key] = st;
-            saveState();
-            renderGrid();
-            closeOverlay("overlayAssign");
-            showToast(`✅ ${st} alocado`);
-          });
-          list.appendChild(btn);
-        });
-      }
-      document.getElementById("btnUnassign").style.display = currentStudent ? "inline-block" : "none";
-      openOverlay("overlayAssign");
-    }
-
-    document.getElementById("btnUnassign").addEventListener("click", () => {
-      if (selectedDeskKey) {
-        const sala = currentSala();
-        if (sala.desks?.[selectedDeskKey]) {
-          delete sala.desks[selectedDeskKey];
-          saveState();
-          renderGrid();
-          closeOverlay("overlayAssign");
-          showToast("Carteira desocupada");
-        }
-      }
-    });
-
-    function renderStudentsList() {
-      const list = document.getElementById("studentsList");
-      const sala = currentSala();
-      list.innerHTML = "";
-      if (!sala.roster?.length) {
-        list.innerHTML = "<p class='empty-message'>Nenhum aluno cadastrado.</p>";
-        return;
-      }
-      sala.roster.forEach((st, idx) => {
-        const item = document.createElement("div");
-        item.className = "student-item";
-        item.innerHTML = `<span>${st}</span>`;
-        const delBtn = document.createElement("button");
-        delBtn.className = "btn-danger";
-        delBtn.style.padding = "4px 8px";
-        delBtn.textContent = "Remover";
-        delBtn.addEventListener("click", () => {
-          sala.roster.splice(idx, 1);
-          if (sala.desks) {
-            Object.keys(sala.desks).forEach(k => {
-              if (sala.desks[k] === st) delete sala.desks[k];
-            });
-          }
-          saveState();
-          renderStudentsList();
-          renderGrid();
-          showToast(`❌ ${st} removido`);
-        });
-        item.appendChild(delBtn);
-        list.appendChild(item);
-      });
-    }
-
-    document.getElementById("btnAddStudent").addEventListener("click", () => {
-      const nome = document.getElementById("newStudentInput").value.trim();
-      if (!nome) return;
-      const sala = currentSala();
-      sala.roster = sala.roster || [];
-      if (!sala.roster.includes(nome)) {
-        sala.roster.push(nome);
-        document.getElementById("newStudentInput").value = "";
-        saveState();
-        renderStudentsList();
-        renderGrid();
-        showToast(`✅ ${nome} adicionado`);
-      } else {
-        showToast("⚠️ Aluno já cadastrado!", true);
-      }
-    });
-
-    // --- Abas do modal "Gerenciar Alunos" (Adicionar 1 x Colar lista) ---
-    document.querySelectorAll(".tab-btn").forEach(tabBtn => {
-      tabBtn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-        tabBtn.classList.add("active");
-        document.getElementById(tabBtn.dataset.tab).classList.add("active");
-      });
-    });
-
-    // Separa a lista colada por quebras de linha, vírgula ou ponto e vírgula,
-    // remove espaços extras e descarta entradas vazias.
-    function parseBulkNames(texto) {
-      return texto
-        .split(/[\n,;]+/)
-        .map(n => n.trim().replace(/\s+/g, " "))
-        .filter(n => n.length > 0);
-    }
-
-    document.getElementById("bulkStudentInput").addEventListener("input", e => {
-      const preview = document.getElementById("bulkPreview");
-      const nomes = parseBulkNames(e.target.value);
-      if (nomes.length === 0) {
-        preview.style.display = "none";
-        return;
-      }
-      const sala = currentSala();
-      const rosterAtual = sala.roster || [];
-      const vistos = new Set();
-      const linhas = [];
-      nomes.forEach(nome => {
-        const chave = nome.toLowerCase();
-        const jaExisteNaTurma = rosterAtual.some(r => r.toLowerCase() === chave);
-        const repetidoNaLista = vistos.has(chave);
-        vistos.add(chave);
-        if (jaExisteNaTurma || repetidoNaLista) {
-          linhas.push(`<div class="dup">${nome} (já existe / repetido — será ignorado)</div>`);
-        } else {
-          linhas.push(`<div>${nome}</div>`);
-        }
-      });
-      preview.innerHTML = `<strong>${nomes.length} nome(s) detectado(s):</strong>` + linhas.join("");
-      preview.style.display = "block";
-    });
-
-    document.getElementById("btnBulkAdd").addEventListener("click", () => {
-      const textarea = document.getElementById("bulkStudentInput");
-      const nomes = parseBulkNames(textarea.value);
-      if (nomes.length === 0) {
-        showToast("⚠️ Cole ao menos um nome antes de adicionar.", true);
-        return;
-      }
-      const sala = currentSala();
-      sala.roster = sala.roster || [];
-      const vistos = new Set(sala.roster.map(n => n.toLowerCase()));
-      let adicionados = 0;
-      let ignorados = 0;
-      nomes.forEach(nome => {
-        const chave = nome.toLowerCase();
-        if (vistos.has(chave)) {
-          ignorados++;
-        } else {
-          sala.roster.push(nome);
-          vistos.add(chave);
-          adicionados++;
-        }
-      });
-      if (adicionados > 0) {
-        saveState();
-        renderStudentsList();
-        renderGrid();
-      }
-      textarea.value = "";
-      document.getElementById("bulkPreview").style.display = "none";
-      if (adicionados > 0 && ignorados > 0) {
-        showToast(`✅ ${adicionados} aluno(s) adicionado(s), ${ignorados} ignorado(s) por duplicidade`);
-      } else if (adicionados > 0) {
-        showToast(`✅ ${adicionados} aluno(s) adicionado(s)`);
-      } else {
-        showToast("⚠️ Todos os nomes já estavam cadastrados", true);
-      }
-    });
-
-    function clampInt(val, min, max) {
-      const n = parseInt(val, 10);
-      return isNaN(n) ? min : Math.max(min, Math.min(max, n));
-    }
-
-    document.getElementById("btnSaveConfig").addEventListener("click", () => {
-      const sala = currentSala();
-      const newRows = clampInt(document.getElementById("rowsInput").value, 1, 10);
-      const newCols = clampInt(document.getElementById("colsInput").value, 1, 10);
-      sala.rows = newRows;
-      sala.cols = newCols;
-      if (sala.desks) {
-        Object.keys(sala.desks).forEach(k => {
-          const [r, c] = k.split("-").map(Number);
-          if (r >= newRows || c >= newCols) delete sala.desks[k];
-        });
-      }
-      saveState();
-      renderGrid();
-      closeOverlay("overlayConfig");
-      showToast("✅ Grade atualizada");
-    });
-
-    document.getElementById("selectSala").addEventListener("change", e => {
-      state.current.sala = parseInt(e.target.value, 10);
-      saveState();
-      renderGrid();
-    });
-
-    document.querySelectorAll(".turno-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.current.turno = btn.dataset.turno;
-        saveState();
-        renderAll();
-      });
-    });
-
-    document.getElementById("btnAlunos").addEventListener("click", () => {
-      renderStudentsList();
-      openOverlay("overlayStudents");
-    });
-
-    document.getElementById("btnConfig").addEventListener("click", () => {
-      const sala = currentSala();
-      document.getElementById("rowsInput").value = sala.rows;
-      document.getElementById("colsInput").value = sala.cols;
-      document.getElementById("configTotal").textContent = `Total: ${sala.rows * sala.cols} carteiras`;
-      openOverlay("overlayConfig");
-    });
-
-    document.getElementById("btnLimpar").addEventListener("click", () => {
-      if (confirm("Esvaziar todas as carteiras desta sala?")) {
-        currentSala().desks = {};
-        saveState();
-        renderGrid();
-        showToast("✅ Carteiras liberadas");
-      }
-    });
-
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.addEventListener("click", () => closeOverlay(btn.dataset.close));
-    });
-
-    loadState().then(() => { inscreverMudancas(); });
-  </script>
+loadState().then(inscreverMudancas);
+</script>
 </body>
 </html>
